@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Boggle online en español | DGLopez Play Lab</title>
+<link rel="icon" href="favicon.svg">
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="estilos.css">
+<script type="module" src="juego.js"></script>
+</head>
+<body class="antialiased">
+<main class="boggle-page">
+
+  <div id="juego" class="juego" hidden>
+    <header>
+      <div class="boggle-brand">
+        <a class="catalog-link ingame-catalog-link" href="https://juegos-dglopez.dglopez.chatgpt.site/">← DGLOPEZ / PLAY LAB</a>
+        <h1>Boggle</h1>
+      </div>
+      <div class="header-actions">
+        <button type="button" class="menubtn" data-accion="menu">← Menú</button>
+        <button type="button" class="iconbtn" id="sonido" data-accion="sonido"></button>
+        <button type="button" class="iconbtn" data-accion="perfiles" aria-label="Perfiles">👤</button>
+      </div>
+    </header>
+
+    <section class="centro">
+      <div class="scorebar">
+        <div class="stat"><b id="tiempo">2:00</b><span>Tiempo</span></div>
+        <div class="stat" id="caja-puntos"><b id="puntos">0</b><span>Puntos</span></div>
+        <div class="stat"><b id="record">0</b><span>Récord</span></div>
+      </div>
+      <div id="palabra" class="palabra vacia" aria-live="polite"></div>
+      <div id="marco" class="marco">
+        <div id="tablero" class="tablero">
+          <div id="fichas" class="capa"></div>
+          <svg id="trazo" class="trazo" aria-hidden="true">
+            <g id="restos"></g>
+            <polyline class="halo"/><polyline class="linea"/><polyline class="flujo"/>
+          </svg>
+          <div id="letras" class="capa letras" aria-hidden="true"></div>
+        </div>
+      </div>
+    </section>
+
+    <aside class="lado">
+      <div id="sala" hidden>
+        <div class="onlinebar show">
+          <div class="roommeta"><b><span class="netdot"></span>Sala <span id="sala-codigo"></span></b><small id="sala-estado"></small></div>
+          <div class="scoreboard" id="sala-jugadores"></div>
+        </div>
+        <div class="hostcontrols" id="anfitrion">
+          <div class="field"><label for="sala-tamano">Tamaño de sala</label>
+            <select id="sala-tamano"><option value="4">4 × 4</option><option value="5">5 × 5</option><option value="6">6 × 6</option></select></div>
+          <button type="button" class="btn primary" data-accion="empezar">Empezar partida</button>
+        </div>
+        <div class="waiting" id="espera"></div>
+      </div>
+      <div class="toolbar" id="ajustes">
+        <div class="field"><label for="perfil">Perfil</label><select id="perfil"></select></div>
+        <div class="field" id="campo-tamano"><label for="tamano">Tablero</label>
+          <select id="tamano"><option value="4">4 × 4</option><option value="5">5 × 5</option><option value="6">6 × 6</option></select></div>
+      </div>
+      <button type="button" class="btn primary ancho" id="principal"></button>
+      <div class="panel">
+        <div class="paneltop"><h2>Palabras encontradas</h2><span class="tiny" id="cuantas"></span></div>
+        <div class="words" id="lista"></div>
+        <div class="dict">Diccionario completo · 634.972 formas españolas</div>
+      </div>
+    </aside>
+  </div>
+
+  <div id="menu" class="overlay lobby-overlay show">
+    <a href="https://juegos-dglopez.dglopez.chatgpt.site/" class="catalog-link lobby-catalog-link">← DGLOPEZ / PLAY LAB</a>
+    <div class="lobby-card">
+      <div class="lobby-logo"><span class="dgmark">DG</span><span><b>DGLOPEZ</b><small>PLAY LAB / BOGGLE</small></span></div>
+      <h1>Boggle online en español</h1>
+      <p>Juega solo o crea una sala. Todos reciben el mismo tablero y compiten durante dos minutos.</p>
+      <label class="sr-only" for="nombre">Tu nombre</label>
+      <input id="nombre" maxlength="18" placeholder="Tu nombre" autocomplete="nickname">
+      <div class="lobby-grid">
+        <button type="button" class="btn" data-accion="solo">Jugar solo</button>
+        <button type="button" class="btn primary" data-accion="crear">Crear sala</button>
+      </div>
+      <button type="button" class="btn wide" data-accion="perfiles">👤 Estadísticas y perfiles</button>
+      <div class="sep">O ÚNETE</div>
+      <div class="join-row">
+        <label class="sr-only" for="codigo">Código de sala</label>
+        <input id="codigo" maxlength="6" placeholder="Código de sala" autocomplete="off">
+        <button type="button" class="btn primary" data-accion="entrar">Entrar</button>
+      </div>
+      <div class="message" id="menu-aviso" role="status"></div>
+      <details class="lobby-guide">
+        <summary>Cómo jugar a Boggle</summary>
+        <p>Forma palabras en español enlazando letras contiguas del tablero, también en diagonal. Arrastra el dedo o el ratón por las casillas y suelta para enviar la palabra; no puedes reutilizar una casilla dentro de la misma palabra.</p>
+        <p>Puedes jugar solo con tableros de 4 × 4, 5 × 5 o 6 × 6, o crear una sala privada y compartir su código. En la partida competitiva todos reciben el mismo tablero durante dos minutos. Las palabras más largas dan más puntos.</p>
+        <p>Los perfiles conservan récords y estadísticas en este dispositivo.</p>
+      </details>
+    </div>
+  </div>
+
+  <div id="perfiles" class="overlay">
+    <div class="modal profile-modal">
+      <h2>Perfiles</h2>
+      <p>Cada perfil guarda sus récords y estadísticas en este dispositivo.</p>
+      <div class="profile-row"><input id="perfil-nuevo" maxlength="18" placeholder="Nombre del perfil"><button type="button" class="mini" data-accion="perfil-anadir">Añadir</button></div>
+      <div class="message bad" id="perfil-aviso" role="status"></div>
+      <div class="profile-list" id="perfil-lista"></div>
+      <div class="profile-summary" id="perfil-resumen"></div>
+      <button type="button" class="btn" data-accion="perfiles-cerrar">Cerrar</button>
+    </div>
+  </div>
+
+  <div id="resultados" class="overlay results-overlay"><div class="modal results-modal" id="resultados-caja"></div></div>
+  <div id="vuelos" class="vuelos" aria-hidden="true"></div>
+</main>
+</body>
+</html>
