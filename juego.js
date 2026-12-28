@@ -191,7 +191,7 @@ async function copiaTexto(t) {
 function pintaSala(muestra) {
   const s = J.sala; if (!s) return;
   s.quienes = el('div', { className: 'jugadores' }); s.estado = el('p', { className: 'aviso', role: 'status' });
-  const url = `${location.origin}${location.pathname}?sala=${s.id}`, copia = boton('Invitar', 'noche', async () => {
+  const url = `${location.hostname === 'localhost' ? 'https://dglopez23.github.io/boggle/' : location.origin + location.pathname}?sala=${s.id}`, copia = boton('Invitar', 'noche', async () => {
     if (navigator.share && matchMedia('(pointer:coarse)').matches) { try { return await navigator.share({ title: 'Boggle', text: '¿Una partida de Boggle?', url }); } catch (e) { if (e.name === 'AbortError') return; } }
     const bien = await copiaTexto(url); s.estado.textContent = bien ? 'Enlace copiado. Pégalo donde quieras: al abrirlo entran en esta sala.' : `Pásales este enlace: ${url}`;
     copia.textContent = bien ? 'Copiado' : 'Invitar'; setTimeout(() => { copia.textContent = 'Invitar'; }, 1800);
