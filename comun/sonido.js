@@ -59,6 +59,8 @@ const SONIDOS = {
   boton: () => { lamina(BASE + 12, 0, .07, .12); lamina(BASE + 19, .05, .06, .16); },
   tic: () => lamina(BASE + 19, 0, .07, .12),
   fin: () => [0, 4, 7, 12].forEach((s, i) => lamina(BASE + s, i * .11, .12, .8)),
+  // Redoble de 2,6 s que se acelera y crece hasta el ganador.
+  redoble: () => { for (let t = 0, d = .15; t < 2.6; t += d, d = Math.max(.05, d * .955)) voz(170 + Math.random() * 25, ctx.currentTime + t, { tipo: 'triangle', vol: .05 + t * .045, dura: .09, hasta: 90 }); },
   victoria: () => [0, 4, 7, 12, 16, 24].forEach((s, i) => lamina(BASE + 12 + s, i * .12, .12, 1.1)),
 };
 export function suena(cual, dato) {

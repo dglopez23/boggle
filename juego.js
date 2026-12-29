@@ -26,7 +26,7 @@ function hueco(v) {
   const w = L.clientWidth, h = L.clientHeight;
   if (v === 'menu' && !depie() && h <= 480) return { x: w * .05, y: 74, w: w * .48, h: h - 104 }; // móvil tumbado: rótulo a la izquierda, menú a la derecha
   if (v === 'menu') { const m = $('menu').offsetHeight + 40; return depie() ? { x: w * .12, y: 84, w: w * .76, h: Math.max(120, h - m - 130) } : { x: w * .14, y: h * .12, w: w * .72, h: Math.max(90, h - m - h * .12 - 40) }; }
-  if (v === 'panel') return depie() ? { x: 24, y: 76, w: w - 48, h: h * .46 - 92 } : { x: 40, y: 78, w: w - Math.min(430, w * .38) - Math.max(26, w * .04) - 80, h: h - 110 };
+  if (v === 'panel') return depie() ? (document.body.dataset.podio ? { x: 24, y: 66, w: w - 48, h: h * .3 - 78 } : { x: 24, y: 76, w: w - 48, h: h * .46 - 92 }) : { x: 40, y: 78, w: w - Math.min(430, w * .38) - Math.max(26, w * .04) - 80, h: h - 110 };
   return depie() ? { x: 10, y: 178, w: w - 20, h: h - 178 - 104 } : { x: w * .24, y: h * .135, w: w * .52, h: h * .835 };
 }
 function vista(v, ms) { document.body.dataset.vista = v; E.mira(v, hueco, ms); }
@@ -140,33 +140,78 @@ async function terminar(jugadores) {
   const oculta = el('div', { className: 'oculta' }, el('p', {}, 'Buscando la palabra más larga…')), n = J.halladas.length, larga = [...J.halladas].sort((a, b) => b.length - a.length)[0];
   const { letras, tam } = J, busca = masLarga(letras, tam);
   await espera(900); if (ronda !== J.ronda) return;
-  const cifra = el('div', { className: 'enorme' }, online ? '' : '0');
+  const cifra = el('div', { className: 'enorme' }, online ? '' : '0'), rec = online && recuento(js, jugadores);
   $('panel').replaceChildren(el('div', { className: 'pila' },
-    online ? recuento(js) : el('div', {}, el('h2', {}, J.puntos > marca && J.puntos ? '¡Nuevo récord!' : 'Tu puntuación'), cifra, el('p', {}, n ? `${n} ${n === 1 ? 'palabra' : 'palabras'}. La mejor, ${larga}.` : 'Esta vez no ha caído ninguna.')),
+    online ? rec.caja : el('div', {}, el('h2', {}, J.puntos > marca && J.puntos ? '¡Nuevo récord!' : 'Tu puntuación'), cifra, el('p', {}, n ? `${n} ${n === 1 ? 'palabra' : 'palabras'}. La mejor, ${larga}.` : 'Esta vez no ha caído ninguna.')),
     oculta, el('div', { className: 'fila' }, boton('Menú', 'noche', alMenu), online ? boton('Sala', 'oro', () => pintaSala(true)) : boton('Otra', 'oro', nuevo))));
-  $('panel').scrollTop = 0; vista('panel');
+  document.body.dataset.podio = online ? 'si' : ''; $('panel').scrollTop = 0; vista('panel'); if (online) { oculta.hidden = true; await rec.corre(); if (ronda !== J.ronda || !oculta.isConnected) return; oculta.hidden = false; }
   if (!online && J.puntos) { const t0 = performance.now(), dura = Math.min(1500, 300 + J.puntos * 22); let dicho = 0; const paso = t => { if (ronda !== J.ronda) return; const u = Math.min(1, Math.max(0, t - t0) / dura), v = Math.round(J.puntos * (1 - (1 - u) ** 2)); cifra.textContent = v; if (v !== dicho && t - (paso.u || 0) > 70) { paso.u = t; dicho = v; suena('letra', 1 + Math.floor(u * 9)); } if (u < 1) requestAnimationFrame(paso); else if (J.puntos > marca) suena('victoria'); }; requestAnimationFrame(paso); }
-  const m = await busca; await espera(online ? 600 : 1900); if (ronda !== J.ronda) return;
+  const m = await busca; await espera(online ? 0 : 1900); if (ronda !== J.ronda || !oculta.isConnected) return;
   if (!m) return oculta.remove();
   oculta.replaceChildren(el('p', {}, J.halladas.includes(m.palabra) ? 'La más larga era tuya' : 'La más larga era'), el('b', {}, m.palabra.toUpperCase()));
   oculta.querySelector('b').style.color = E.COLOR[nivel(m.palabra.length)];
   E.muestra(m.ruta, nivel(m.palabra.length)); // se dibuja sobre los propios dados
 }
-function recuento(js) {
-  const de = new Map(); for (const j of js) for (const p of j.foundWords || []) de.set(p, [...(de.get(p) || []), j]);
-  const ps = [...de].map(([p, q]) => ({ p, q, unica: js.length > 1 && q.length === 1 })).sort((a, b) => a.unica - b.unica), total = new Map(js.map(j => [j.id, 0])), ronda = J.ronda;
-  const titulo = el('h2', {}, 'Recuento'), canta = el('div', { className: 'canta' }), bs = js.map(j => { const num = el('span', {}, '0'), hr = el('hr'); return { j, num, hr, caja: el('div', { className: 'barra' }, el('div', {}, el('span', {}, avatar(j.avatar), j.name), num), hr) }; });
-  const pinta = f => { const max = Math.max(1, ...js.map(f)); for (const b of bs) { b.num.textContent = f(b.j); b.hr.style.width = `${f(b.j) / max * 100}%`; } };
-  let k = 0; const cada = Math.max(130, Math.min(420, 8000 / (ps.length || 1)));
-  const paso = () => {
-    if (ronda !== J.ronda) return;
-    if (k >= ps.length) { pinta(j => j.score); const mejor = js[0]?.score, ganan = js.filter(j => j.score === mejor); bs.forEach(b => b.caja.classList.toggle('gana', b.j.score === mejor)); titulo.textContent = ganan.length > 1 ? '¡Empate!' : ganan[0]?.id === J.sala?.sesion.playerId ? '¡Has ganado!' : `Gana ${ganan[0]?.name || ''}`; canta.style.minHeight = 0; canta.replaceChildren(el('small', {}, 'Las palabras que solo encuentra un jugador valen el doble.')); suena('victoria'); vibra([45, 35, 65]); return; }
-    const { p, q, unica } = ps[k++], v = puntos(p.length) * (unica ? 2 : 1); q.forEach(j => total.set(j.id, total.get(j.id) + v));
-    canta.replaceChildren(el('div', {}, el('small', {}, unica ? `Solo ${q[0].name}, vale doble` : q.map(j => j.name).join(' y ')), el('b', { className: unica ? 'unica' : '' }, p.toUpperCase())), el('b', { className: unica ? 'unica' : '' }, `+${v}`));
-    pinta(j => total.get(j.id)); suena('letra', unica ? 8 : 1 + k % 5); setTimeout(paso, cada);
+/** Primero el recuento, con los jugadores en cualquier orden y guardando las mejores palabras de cada uno; luego el podio, del último al primero. */
+function recuento(js, todos) {
+  const de = new Map(); for (const j of todos) for (const p of j.foundWords || []) de.set(p, [...(de.get(p) || []), j]);
+  const varios = todos.filter(j => j.connected || j.foundWords?.length).length > 1, vale = p => puntos(p.length) * (varios && de.get(p).length === 1 ? 2 : 1), ronda = J.ronda, yoSoy = J.sala?.sesion.playerId;
+  const datos = js.map(j => { const ps = [...(j.foundWords || [])], larga = [...ps].sort((a, b) => b.length - a.length || vale(b) - vale(a))[0]; return { j, puesto: js.findIndex(o => o.score === j.score) + 1, larga, otras: ps.filter(p => p !== larga).sort((a, b) => vale(b) - vale(a) || b.length - a.length).slice(0, 3) }; });
+  const guardadas = new Set(datos.flatMap(d => [d.larga, ...d.otras.slice(0, 2)])), ps = [...de.keys()].filter(p => !guardadas.has(p) && de.get(p).some(j => js.includes(j))).sort((a, b) => (de.get(a).length === 1) - (de.get(b).length === 1));
+  const mezcla = l => l.map(x => [Math.random(), x]).sort((a, b) => a[0] - b[0]).map(x => x[1]), total = new Map(js.map(j => [j.id, 0]));
+  const titulo = el('h2', { role: 'status' }, 'Recuento'), canta = el('div', { className: 'canta' }), zona = el('div', { className: 'pila' }), caja = el('div', { className: 'pila' }, titulo, canta, zona);
+  const vivo = () => ronda === J.ronda && caja.isConnected, dice = (a, b) => canta.replaceChildren(el('div', {}, el('small', {}, a), el('b', {}, b)));
+
+  const barras = mezcla(js).map(j => { const num = el('span', {}, '0'), hr = el('hr'); return { j, num, hr, caja: el('div', { className: 'barra' }, el('div', {}, el('span', {}, avatar(j.avatar), j.name), num), hr) }; });
+  const pinta = () => { const max = Math.max(1, ...total.values()); for (const b of barras) { b.num.textContent = total.get(b.j.id); b.hr.style.width = `${total.get(b.j.id) / max * 100}%`; } };
+  const chapa = d => el('div', { className: `carta p${d.puesto}` },
+    el('div', { className: 'carta-quien' }, el('em', {}, `${d.puesto}.º`), avatar(d.j.avatar), el('span', {}, d.j.name), el('b', {}, String(d.j.score))),
+    d.larga ? el('small', {}, `Su palabra más larga, +${vale(d.larga)}`) : el('small', {}, 'Esta vez no ha encontrado ninguna.'),
+    d.larga && fichas(d.larga), d.otras.length && el('small', {}, 'Otras de sus mejores'),
+    d.otras.length && el('div', { className: 'mejores' }, ...d.otras.map(p => { const s = el('span', {}, p.toUpperCase(), el('b', {}, `+${vale(p)}`)); s.style.setProperty('--c', E.COLOR[nivel(p.length)]); return s; })));
+
+  const corre = async () => {
+    if (ps.length) { zona.replaceChildren(...barras.map(b => b.caja)); await espera(900); }
+    const cada = Math.max(110, Math.min(420, 7000 / (ps.length || 1)));
+    for (const [k, p] of ps.entries()) {
+      if (!vivo()) return; const q = de.get(p), v = vale(p), unica = varios && q.length === 1 ? 'unica' : '';
+      for (const j of q) if (total.has(j.id)) total.set(j.id, total.get(j.id) + v);
+      canta.replaceChildren(el('div', {}, el('small', {}, unica ? `Solo ${q[0].name}, vale doble` : q.map(j => j.name).join(' y ')), el('b', { className: unica }, p.toUpperCase())), el('b', { className: unica }, `+${v}`));
+      pinta(); suena('letra', unica ? 8 : 1 + k % 5); await espera(cada);
+    }
+    if (!vivo()) return;
+    if (js.length > 1) { dice('Aún no se han contado', 'Las mejores palabras'); suena('fin'); await espera(2100); if (!vivo()) return; }
+
+    // Podio: columnas tapadas; el orden visual es 2.º, 1.º, 3.º
+    const cols = datos.slice(0, 3).map(d => { const c = el('div', { className: `puesto p${d.puesto} tapado` }, el('div', { className: 'puesto-quien' }, el('i', {}, '?')), el('div', { className: 'escalon' }, String(d.puesto))); return { d, c }; });
+    const cartas = el('div', { className: 'pila cartas' }), podio = el('div', { className: 'podio' }, ...[1, 0, 2].filter(i => cols[i]).map(i => cols[i].c));
+    const destapa = d => {
+      const c = cols.find(x => x.d === d)?.c;
+      if (c) { c.classList.remove('tapado', 'foco'); c.firstChild.replaceChildren(cara(d.j.avatar), el('span', {}, d.j.name), el('b', {}, String(d.j.score))); }
+      cartas.prepend(chapa(d));
+    };
+    titulo.textContent = 'El podio'; canta.hidden = true; zona.replaceChildren(podio, cartas); $('panel').scrollTop = 0;
+    for (const d of datos.slice(2).reverse()) { // los dos últimos en juego se destapan a la vez: al saber uno se sabe el otro
+      if (d.puesto === 1) break; // empate en cabeza
+      await espera(700); if (!vivo()) return;
+      titulo.textContent = `${d.puesto}.º, ${d.j.name}`; destapa(d); suena('acierto', d.puesto === 3 ? 6 : 4); vibra(18); await espera(d.puesto === 3 ? 2600 : 1300); if (!vivo()) return;
+    }
+    const quedan = datos.filter(d => d.puesto === 1 || datos.indexOf(d) < 2);
+    if (js.length > 1) {
+      titulo.textContent = '¿Quién gana?'; suena('redoble');
+      const tapadas = cols.filter(x => quedan.includes(x.d)).map(x => x.c);
+      for (let k = 0; k < 14; k++) { tapadas.forEach((c, i) => c.classList.toggle('foco', i === k % tapadas.length)); await espera(190); if (!vivo()) return; }
+    }
+    [...quedan].reverse().forEach(destapa);
+    const ganan = datos.filter(d => d.puesto === 1);
+    titulo.textContent = ganan.length > 1 ? '¡Empate!' : ganan[0]?.j.id === yoSoy ? '¡Has ganado!' : `Gana ${ganan[0]?.j.name || ''}`;
+    if (js.length > 1) zona.append(el('p', { className: 'nota' }, 'Las palabras que solo encuentra un jugador valen el doble.'));
+    suena('victoria'); vibra([45, 35, 65]); await espera(1600);
   };
-  setTimeout(paso, 900); return el('div', { className: 'pila' }, titulo, canta, ...bs.map(b => b.caja));
+  return { caja, corre };
 }
+/** Una palabra en dados pequeños. */
+function fichas(p) { const f = el('div', { className: 'fichas', attr: { role: 'img', 'aria-label': p } }, ...[...p.toUpperCase()].map((l, i) => { const u = el('u', {}, l); u.style.setProperty('--i', i); return u; })); f.style.setProperty('--n', p.length); return f; }
 
 // ================= Salas =================
 const cred = () => ({ roomId: J.sala.id, playerId: J.sala.sesion.playerId, token: J.sala.sesion.token });
@@ -198,7 +243,7 @@ function pintaSala(muestra) {
   });
   const tams = el('div', { className: 'tamanos', attr: { role: 'radiogroup', 'aria-label': 'Tamaño' } }), pt = () => tams.replaceChildren(...[4, 5, 6].map(n => el('button', { type: 'button', attr: { role: 'radio', 'aria-checked': n === s.tam }, onclick: () => { s.tam = n; suena('boton'); pt(); } }, `${n}×${n}`))); pt();
   $('panel').replaceChildren(el('div', { className: 'pila' }, el('div', { className: 'codigo-sala' }, el('div', {}, el('p', {}, 'Código de la sala'), el('div', { className: 'clave' }, s.id)), copia), s.quienes, s.anfitrion && tams, s.anfitrion && boton('Empezar', 'oro grande', async () => { try { recibe((await api('PUT', { action: 'start', ...cred(), size: s.tam, board: creaTablero(s.tam) })).room); } catch (e) { s.estado.textContent = e.message; } }), s.estado));
-  s.dicho = ''; if (s.room) pintaJugadores(s.room); if (muestra) vista('panel');
+  document.body.dataset.podio = ''; s.dicho = ''; if (s.room) pintaJugadores(s.room); if (muestra) vista('panel');
 }
 function pintaJugadores(room) {
   const s = J.sala, d = room.players.filter(p => p.connected);
